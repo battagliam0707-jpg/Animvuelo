@@ -318,29 +318,40 @@
 
     // 2. Generar pool de partículas reescalado dinámicamente para evitar aglomeración o invisibilidad
     let particles = [];
+  function updateDisclaimer() {
+      const hintEl = document.getElementById('globe-hint');
+      if (!hintEl) return;
+      const scaleText = excludeAmba
+        ? '1 punto = 8 vuelos (Sin AMBA)'
+        : (currentFilter === 'I' ? '1 punto = 10 vuelos (Internacional)' : '1 punto = 15 vuelos');
+      const modeText = viewMode === 'globe'
+        ? 'Arrastrá para rotar · Rueda para zoom'
+        : 'Mapa base IGN Argentina · Zoom y arrastre libre';
+      hintEl.textContent = `${modeText} · ${scaleText}`;
+    }
+
     function rebuildParticles() {
       particles = [];
+
+      // Base: 1 punto cada 15 vuelos, con leve refuerzo en rutas secundarias
+      let flightsPerParticle = 15;
+      let maxParticlesPerRoute = 110;
+      if (excludeAmba) {
+        flightsPerParticle = 8;
+        maxParticlesPerRoute = 60;
+      } else if (currentFilter === 'I') {
+        flightsPerParticle = 10;
+        maxParticlesPerRoute = 80;
+      } else if (currentFilter === 'ALL') {
+        flightsPerParticle = 15;
+        maxParticlesPerRoute = 110;
+      }
+
       const activeRoutes = routes.filter(r => {
         if (currentFilter !== 'ALL' && r.s !== currentFilter) return false;
         if (excludeAmba && r.isAmba) return false;
         return true;
       });
-
-      // Ajustar escala según el modo activo:
-      // En No AMBA los volúmenes por ruta son menores (~15-150 vuelos/mes), por lo que bajamos
-      // el divisor a 14 para multiplicar los puntos visibles y evitar que el mapa quede vacío.
-      let flightsPerParticle = 35;
-      let maxParticlesPerRoute = 26;
-      if (excludeAmba) {
-        flightsPerParticle = 14;
-        maxParticlesPerRoute = 18;
-      } else if (currentFilter === 'I') {
-        flightsPerParticle = 22;
-        maxParticlesPerRoute = 24;
-      } else if (currentFilter === 'ALL') {
-        flightsPerParticle = 32;
-        maxParticlesPerRoute = 24;
-      }
 
       activeRoutes.forEach(route => {
         const peak = Math.max(...route.v);
@@ -358,44 +369,6 @@
       });
     }
 
-    // 3. Configuración Mapa Plano Leaflet (IGN Argentina)
-    const map = L.map('map', {
-      center: [-38.5, -63.5],
-      zoom: 4,
-      zoomControl: false,
-      preferCanvas: true
-    });
-
-    L.tileLayer('https://wms.ign.gob.ar/geoserver/gwc/service/tms/1.0.0/mapabase_oscuro@EPSG%3A3857@png/{z}/{x}/{-y}.png', {
-      attribution: 'Mapa base © Instituto Geográfico Nacional (IGN) | Datos ANAC',
-      maxZoom: 18
-    }).addTo(map);
-
-    const flatCanvas = document.getElementById('flow-canvas');
-    const flatCtx = flatCanvas.getContext('2d');
-
-    function resizeCanvases() {
-      const w = window.innerWidth;
-      const h = window.innerHeight;
-      flatCanvas.width = w;
-      flatCanvas.height = h;
-      globeCanvas.width = w * window.devicePixelRatio;
-      globeCanvas.height = h * window.devicePixelRatio;
-    }
-
-    // 4. Configuración Globo 3D D3 Orthographic
-    const globeCanvas = document.getElementById('globe-canvas');
-    const globeCtx = globeCanvas.getContext('2d');
-    let worldLand = null;
-    let worldBorders = null;
-    let argentinaFeature = null;
-
-    const projection = d3.geoOrthographic()
-      .rotate([63.5, 36.0, 0])
-      .clipAngle(90);
-
-    const geoPath = d3.geoPath(projection, globeCtx);
-
     // Cargar geometría mundial ligera (Natural Earth 110m vía TopoJSON)
     fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json')
       .then(res => res.json())
@@ -403,7 +376,6 @@
         worldLand = topojson.feature(topology, topology.objects.land);
         worldBorders = topojson.mesh(topology, topology.objects.countries, (a, b) => a !== b);
         const countries = topojson.feature(topology, topology.objects.countries).features;
-        // Código ISO numérico de Argentina = 032 ("032")
         argentinaFeature = countries.find(f => String(f.id) === '032' || String(f.id) === '32');
       })
       .catch(err => console.warn('No se pudo cargar el atlas mundial:', err));
@@ -442,7 +414,7 @@
       globeZoomFactor = Math.max(0.65, Math.min(4.5, globeZoomFactor * factor));
     }, { passive: false });
 
-    // 5. Línea de tiempo interactiva (clic o arrastre para saltar a cualquier mes 2020–2026)
+    // 5. Línea de tiempo interactiva
     const timelineTrack = document.getElementById('timeline-track');
     const timelineFill = document.getElementById('timeline-fill');
     const yearTicks = document.querySelectorAll('#year-ticks span');
@@ -476,23 +448,26 @@
       return vCurr + (vNext - vCurr) * monthProgress;
     }
 
-    // Helper para determinar color y tamaño según modo activo (Cabotaje, Internacional o No AMBA)
+    // Estilo luminoso de partículas (halo + núcleo neón)
     function getParticleStyle(route) {
       if (excludeAmba) {
         return {
-          color: '#f87171', // Rojo coral brillante para rutas sin AMBA
-          radius: 3.1
+          color: '#ff6b6b',                // Rojo coral neón para rutas sin AMBA
+          glow: 'rgba(255, 85, 85, 0.16)',
+          radius: 1.65
         };
       }
       if (route.s === 'C') {
         return {
-          color: '#38bdf8', // Celeste para cabotaje
-          radius: 2.35
+          color: '#1ee3ff',                // Azul cian eléctrico para cabotaje
+          glow: 'rgba(0, 175, 255, 0.15)',
+          radius: 1.45
         };
       }
       return {
-        color: '#f59e0b', // Ámbar para internacional
-        radius: 2.5
+        color: '#ffbe2e',                  // Ámbar dorado brillante para internacional
+        glow: 'rgba(255, 155, 0, 0.16)',
+        radius: 1.55
       };
     }
 
@@ -502,6 +477,7 @@
       const w = globeCanvas.width;
       const h = globeCanvas.height;
       globeCtx.save();
+      globeCtx.globalCompositeOperation = 'source-over';
       globeCtx.clearRect(0, 0, w, h);
 
       baseGlobeScale = Math.min(w, h) * 0.43;
@@ -521,10 +497,10 @@
       globeCtx.fillStyle = oceanGrad;
       globeCtx.fill();
       globeCtx.lineWidth = 1.5 * dpr;
-      globeCtx.strokeStyle = 'rgba(56, 189, 248, 0.28)';
+      globeCtx.strokeStyle = 'rgba(0, 216, 255, 0.35)';
       globeCtx.stroke();
 
-      // Graticula (paralelos y meridianos)
+      // Graticula
       globeCtx.beginPath();
       geoPath(d3.geoGraticule10());
       globeCtx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
@@ -535,7 +511,7 @@
       if (worldLand) {
         globeCtx.beginPath();
         geoPath(worldLand);
-        globeCtx.fillStyle = '#182942';
+        globeCtx.fillStyle = '#14243b';
         globeCtx.fill();
       }
 
@@ -552,22 +528,23 @@
       if (argentinaFeature) {
         globeCtx.beginPath();
         geoPath(argentinaFeature);
-        globeCtx.fillStyle = 'rgba(56, 189, 248, 0.16)';
+        globeCtx.fillStyle = 'rgba(0, 216, 255, 0.14)';
         globeCtx.fill();
-        globeCtx.strokeStyle = 'rgba(56, 189, 248, 0.6)';
+        globeCtx.strokeStyle = 'rgba(0, 216, 255, 0.6)';
         globeCtx.lineWidth = 1.2 * dpr;
         globeCtx.stroke();
       }
 
-      // Centro visible actual del globo para recortar puntos en el hemisferio oculto
       const rot = projection.rotate();
       const centerGeo = [-rot[0], -rot[1]];
       const halfPi = Math.PI / 2;
 
-      // Escala de visibilidad de slots según el filtro activo
-      const slotMultiplier = excludeAmba ? 14 : (currentFilter === 'I' ? 22 : 35);
+      // Sincronizado con Opción 2
+      const slotMultiplier = excludeAmba ? 8 : (currentFilter === 'I' ? 10 : 15);
 
-      // Dibujar partículas en arcos geodésicos 3D
+      // Modo aditivo 'lighter': suma brillo donde se superponen rutas
+      globeCtx.globalCompositeOperation = 'lighter';
+
       for (let i = 0; i < particles.length; i++) {
         const p = particles[i];
         const vol = getInterpolatedVolume(p.route);
@@ -576,7 +553,6 @@
         const progress = p.dir === 1 ? p.t : 1 - p.t;
         const coords = p.route.interp(progress);
 
-        // Verificar si el punto está en la cara visible del globo
         if (d3.geoDistance(coords, centerGeo) > halfPi) continue;
 
         const pt = projection(coords);
@@ -584,6 +560,13 @@
 
         const style = getParticleStyle(p.route);
 
+        // Halo suave
+        globeCtx.beginPath();
+        globeCtx.arc(pt[0], pt[1], style.radius * 2.1 * dpr, 0, Math.PI * 2);
+        globeCtx.fillStyle = style.glow;
+        globeCtx.fill();
+
+        // Núcleo brillante
         globeCtx.beginPath();
         globeCtx.arc(pt[0], pt[1], style.radius * dpr, 0, Math.PI * 2);
         globeCtx.fillStyle = style.color;
@@ -597,9 +580,14 @@
     function renderFlat() {
       const w = flatCanvas.width;
       const h = flatCanvas.height;
+      flatCtx.save();
+      flatCtx.globalCompositeOperation = 'source-over';
       flatCtx.clearRect(0, 0, w, h);
 
-      const slotMultiplier = excludeAmba ? 14 : (currentFilter === 'I' ? 22 : 35);
+      const slotMultiplier = excludeAmba ? 8 : (currentFilter === 'I' ? 10 : 15);
+
+      // Modo aditivo 'lighter' para consistencia con el globo 3D
+      flatCtx.globalCompositeOperation = 'lighter';
 
       for (let i = 0; i < particles.length; i++) {
         const p = particles[i];
@@ -620,11 +608,20 @@
 
         const style = getParticleStyle(p.route);
 
+        // Halo suave
         flatCtx.beginPath();
-        flatCtx.arc(pt.x, pt.y, style.radius * 1.15, 0, Math.PI * 2);
+        flatCtx.arc(pt.x, pt.y, style.radius * 2.2, 0, Math.PI * 2);
+        flatCtx.fillStyle = style.glow;
+        flatCtx.fill();
+
+        // Núcleo brillante
+        flatCtx.beginPath();
+        flatCtx.arc(pt.x, pt.y, style.radius * 1.1, 0, Math.PI * 2);
         flatCtx.fillStyle = style.color;
         flatCtx.fill();
       }
+
+      flatCtx.restore();
     }
 
     // 8. Loop principal de animación
@@ -646,14 +643,12 @@
         }
       }
 
-      // Actualizar avance de partículas
       for (let i = 0; i < particles.length; i++) {
         const p = particles[i];
         p.t += p.speed * (0.7 + speedMultiplier * 0.3);
         if (p.t >= 1) p.t -= 1;
       }
 
-      // Actualizar HUD y línea de tiempo
       const totalMonths = DATOS_2020_2026.months.length;
       const currentMonthStr = DATOS_2020_2026.months[currentMonthIdx];
       monthLabel.textContent = currentMonthStr;
@@ -667,7 +662,6 @@
         span.classList.toggle('active-yr', span.dataset.yr === currentYear);
       });
 
-      // Calcular vuelos totales visibles en el mes
       let totalFlights = 0;
       let activeRouteCount = 0;
       routes.forEach(r => {
@@ -683,7 +677,6 @@
       const ambaTag = excludeAmba ? ' · Sin AMBA' : '';
       statsLabel.textContent = `${totalFlights.toLocaleString('es-AR')} vuelos/mes · ${activeRouteCount} rutas activas${ambaTag}`;
 
-      // Renderizar vista activa
       if (viewMode === 'globe') {
         renderGlobe();
       } else {
@@ -702,7 +695,6 @@
     const btnViewFlat = document.getElementById('btn-view-flat');
     const btnPause = document.getElementById('btn-pause');
     const speedSelect = document.getElementById('speed-select');
-    const globeHint = document.getElementById('globe-hint');
 
     function setFilter(filter) {
       currentFilter = filter;
@@ -731,7 +723,7 @@
       globeCanvas.classList.remove('hidden');
       document.getElementById('map').classList.add('hidden');
       flatCanvas.classList.add('hidden');
-      globeHint.textContent = 'Arrastrá para rotar el globo · Rueda para hacer zoom';
+      updateDisclaimer();
     });
 
     btnViewFlat.addEventListener('click', () => {
@@ -741,8 +733,8 @@
       globeCanvas.classList.add('hidden');
       document.getElementById('map').classList.remove('hidden');
       flatCanvas.classList.remove('hidden');
-      globeHint.textContent = 'Mapa base IGN Argentina · Arrastrá o hacé zoom libremente';
-      map.invalidateSize();
+      updateDisclaimer();
+      setTimeout(() => map.invalidateSize(), 40);
     });
 
     btnPause.addEventListener('click', () => {
