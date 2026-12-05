@@ -331,16 +331,34 @@
     });
 
     // Función para actualizar el texto explicativo (Disclaimer) según filtro y AMBA
+    // Función para actualizar el texto explicativo (Disclaimer) según filtro y AMBA
     function updateDisclaimer() {
+      const box = document.getElementById('disclaimer-box');
+      const hintEl = document.getElementById('globe-hint');
+
       const scaleText = excludeAmba
-        ? '1 punto = 8 vuelos (Sin AMBA — solo rutas del interior)'
+        ? '1 punto = 8 vuelos (Sin AMBA)'
         : (currentFilter === 'I' ? '1 punto = 10 vuelos (Internacional)' : '1 punto = 15 vuelos');
+
       const modeText = viewMode === 'globe'
         ? 'Arrastrá para rotar · Botones +/− o rueda para zoom'
         : 'Mapa base 2D · Botones +/− o arrastre libre';
 
-      const hintEl = document.getElementById('globe-hint');
       if (hintEl) hintEl.textContent = `${modeText} · ${scaleText}`;
+
+      if (box) {
+        box.classList.remove('no-amba-mode', 'intl-mode');
+        if (excludeAmba) {
+          box.classList.add('no-amba-mode');
+          box.innerHTML = '<strong>Escala Sin AMBA:</strong> 1 punto = <strong>8 vuelos</strong> (rutas directas del interior, sin EZE/AEP/EPA).';
+        } else if (currentFilter === 'I') {
+          box.classList.add('intl-mode');
+          box.innerHTML = '<strong>Escala Internacional:</strong> 1 punto = <strong>10 vuelos</strong> comerciales internacionales.';
+        } else {
+          box.innerHTML = '<strong>Escala de flujo:</strong> 1 punto = <strong>15 vuelos</strong> (intensidad proporcional por corredor).';
+        }
+      }
+    }
 
       // Reemplazar "Cargando referencia de flujo..." sin importar el ID del contenedor
       document.querySelectorAll('div, p, span').forEach(el => {
