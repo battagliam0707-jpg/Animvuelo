@@ -329,9 +329,7 @@
         interp: d3.geoInterpolate(r.c1, r.c2)
       };
     });
-
-    // Función para actualizar el texto explicativo (Disclaimer) según filtro y AMBA
-    // Función para actualizar el texto explicativo (Disclaimer) según filtro y AMBA
+// Función para actualizar el texto explicativo (Disclaimer) según filtro y AMBA
     function updateDisclaimer() {
       const box = document.getElementById('disclaimer-box');
       const hintEl = document.getElementById('globe-hint');
@@ -360,49 +358,8 @@
       }
     }
 
-      // Reemplazar "Cargando referencia de flujo..." sin importar el ID del contenedor
-      document.querySelectorAll('div, p, span').forEach(el => {
-        if (el.children.length === 0 && el.textContent.includes('Cargando referencia')) {
-          el.id = 'flow-ref-box';
-        }
-      });
-      const refBox = document.getElementById('flow-ref-box');
-      if (refBox) {
-        refBox.textContent = `Referencia de densidad: ${scaleText}`;
-      }
-    }
     // 2. Generar pool de partículas reescalado dinámicamente para evitar aglomeración o invisibilidad
-    let particles = [];
-  function updateDisclaimer() {
-      const hintEl = document.getElementById('globe-hint');
-      if (!hintEl) return;
-      const scaleText = excludeAmba
-        ? '1 punto = 8 vuelos (Sin AMBA)'
-        : (currentFilter === 'I' ? '1 punto = 10 vuelos (Internacional)' : '1 punto = 15 vuelos');
-      const modeText = viewMode === 'globe'
-        ? 'Arrastrá para rotar · Rueda para zoom'
-        : 'Mapa base IGN Argentina · Zoom y arrastre libre';
-      hintEl.textContent = `${modeText} · ${scaleText}`;
-    }
-
-    function rebuildParticles() {
-      particles = [];
-
-      // Base: 1 punto cada 15 vuelos, con leve refuerzo en rutas secundarias
-      let flightsPerParticle = 15;
-      let maxParticlesPerRoute = 110;
-      if (excludeAmba) {
-        flightsPerParticle = 8;
-        maxParticlesPerRoute = 60;
-      } else if (currentFilter === 'I') {
-        flightsPerParticle = 10;
-        maxParticlesPerRoute = 80;
-      } else if (currentFilter === 'ALL') {
-        flightsPerParticle = 15;
-        maxParticlesPerRoute = 110;
-      }
-
-      const activeRoutes = routes.filter(r => {
+    let particles = [];      const activeRoutes = routes.filter(r => {
         if (currentFilter !== 'ALL' && r.s !== currentFilter) return false;
         if (excludeAmba && r.isAmba) return false;
         return true;
