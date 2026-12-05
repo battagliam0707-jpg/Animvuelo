@@ -380,6 +380,32 @@
       })
       .catch(err => console.warn('No se pudo cargar el atlas mundial:', err));
 
+// Referencias y estado del Globo 3D y Mapa Plano
+    const globeCanvas = document.getElementById('globe-canvas');
+    const globeCtx = globeCanvas.getContext('2d');
+    const flatCanvas = document.getElementById('flow-canvas');
+    const flatCtx = flatCanvas.getContext('2d');
+
+    const projection = d3.geoOrthographic()
+      .clipAngle(90)
+      .precision(0.4)
+      .rotate([64.5, 37.5, 0]);
+    const geoPath = d3.geoPath(projection, globeCtx);
+
+    let worldLand = null;
+    let worldBorders = null;
+    let argentinaFeature = null;
+
+    function resizeCanvases() {
+      const dpr = window.devicePixelRatio || 1;
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      globeCanvas.width = w * dpr;
+      globeCanvas.height = h * dpr;
+      flatCanvas.width = w * dpr;
+      flatCanvas.height = h * dpr;
+    }
+    
     // Interacción: arrastrar para rotar y rueda para zoom en Globo 3D
     let isDragging = false;
     let dragStart = null;
