@@ -280,6 +280,7 @@
       <button id="btn-view-globe" class="active">🌐 Globo 3D</button>
       <button id="btn-view-flat">🗺️ Plano IGN</button>
       <button id="btn-pause">⏸ Pausar</button>
+      <button id="btn-play" class="active">▶ Play</button>
       <select id="speed-select" title="Velocidad de reproducción">
         <option value="1" selected>1x (5s/mes)</option>
         <option value="2">2x (2.5s/mes)</option>
@@ -788,9 +789,7 @@
       }
 
       requestAnimationFrame(tick);
-    }
-
-    // 9. Eventos de controles UI
+    }// 9. Eventos de controles UI
     const btnCab = document.getElementById('btn-cab');
     const btnInt = document.getElementById('btn-int');
     const btnAll = document.getElementById('btn-all');
@@ -841,8 +840,42 @@
       setTimeout(() => map.invalidateSize(), 40);
     });
 
+    const btnPlay = document.getElementById('btn-play');
+
+    btnPause.addEventListener('click', (e) => {
+      e.stopPropagation();
+      isPaused = true;
+      btnPause.classList.add('active-warn');
+      btnPlay.classList.remove('active');
+    });
+
+    btnPlay.addEventListener('click', (e) => {
+      e.stopPropagation();
+      isPaused = false;
+      btnPlay.classList.add('active');
+      btnPause.classList.remove('active-warn');
+    });
+
     speedSelect.addEventListener('change', e => {
       speedMultiplier = Number(e.target.value);
+    });
+
+    document.getElementById('btn-zoom-in').addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (viewMode === 'globe') {
+        globeZoomFactor = Math.min(4.5, globeZoomFactor * 1.25);
+      } else {
+        map.zoomIn();
+      }
+    });
+
+    document.getElementById('btn-zoom-out').addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (viewMode === 'globe') {
+        globeZoomFactor = Math.max(0.65, globeZoomFactor * 0.8);
+      } else {
+        map.zoomOut();
+      }
     });
 
     window.addEventListener('resize', () => {
@@ -854,57 +887,9 @@
     updateDisclaimer();
     rebuildParticles();
     requestAnimationFrame(tick);
-
-    (function fixUIControls() {
-      const refreshDisclaimer = () => {
-        const box = document.getElementById('disclaimer-box');
-        if (!box) return;
-        box.classList.remove('no-amba-mode', 'intl-mode');
-        if (excludeAmba) {
-          box.classList.add('no-amba-mode');
-          box.innerHTML = '<strong>Escala Sin AMBA:</strong> 1 punto = <strong>8 vuelos</strong> (rutas directas del interior, sin EZE/AEP/EPA).';
-        } else if (currentFilter === 'I') {
-          box.classList.add('intl-mode');
-          box.innerHTML = '<strong>Escala Internacional:</strong> 1 punto = <strong>10 vuelos</strong> comerciales internacionales.';
-        } else {
-          box.innerHTML = '<strong>Escala de flujo:</strong> 1 punto = <strong>15 vuelos</strong> (intensidad proporcional por corredor).';
-        }
-      };
-      refreshDisclaimer();
-      setInterval(refreshDisclaimer, 350);
-
-      const zIn = document.getElementById('btn-zoom-in');
-      const zOut = document.getElementById('btn-zoom-out');
-      if (zIn) {
-        zIn.onclick = (e) => {
-          e.stopPropagation();
-          if (viewMode === 'globe') {
-            globeZoomFactor = Math.min(4.5, (typeof globeZoomFactor !== 'undefined' ? globeZoomFactor : 1) * 1.25);
-          } else {
-            map.zoomIn();
-          }
-        };
-      }
-      if (zOut) {
-        zOut.onclick = (e) => {
-          e.stopPropagation();
-          if (viewMode === 'globe') {
-            globeZoomFactor = Math.max(0.65, (typeof globeZoomFactor !== 'undefined' ? globeZoomFactor : 1) * 0.8);
-          } else {
-            map.zoomOut();
-          }
-        };
-      }
-
-      const pauseBtn = document.getElementById('btn-pause');
-      if (pauseBtn) {
-        pauseBtn.onclick = (e) => {
-          e.stopPropagation();
-          isPaused = !isPaused;
-          pauseBtn.textContent = isPaused ? '▶ Reanudar' : '⏸ Pausar';
-        };
-      }
-    })();
+  </script>
+</body>
+</html>
   </script>
 </body>
 </html>
