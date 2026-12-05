@@ -746,14 +746,13 @@
           monthProgress -= 1;
           currentMonthIdx = (currentMonthIdx + 1) % DATOS_2020_2026.months.length;
         }
-      }
 
       for (let i = 0; i < particles.length; i++) {
         const p = particles[i];
         p.t += p.speed * (0.7 + speedMultiplier * 0.3);
         if (p.t >= 1) p.t -= 1;
       }
-
+     }
       const totalMonths = DATOS_2020_2026.months.length;
       const currentMonthStr = DATOS_2020_2026.months[currentMonthIdx];
       monthLabel.textContent = currentMonthStr;
@@ -840,11 +839,6 @@
       flatCanvas.classList.remove('hidden');
       updateDisclaimer();
       setTimeout(() => map.invalidateSize(), 40);
-    });
-
-    btnPause.addEventListener('click', () => {
-      isPaused = !isPaused;
-      btnPause.textContent = isPaused ? '▶ Reanudar' : '⏸ Pausar';
     });
 
     speedSelect.addEventListener('change', e => {
