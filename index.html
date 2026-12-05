@@ -361,21 +361,18 @@
     // 2. Generar pool de partículas reescalado dinámicamente para evitar aglomeración o invisibilidad
     let particles = [];
 
-    function rebuildParticles() {
+   function rebuildParticles() {
       particles = [];
 
-      // Base: 1 punto cada 15 vuelos, con leve refuerzo en rutas secundarias
       let flightsPerParticle = 15;
       let maxParticlesPerRoute = 110;
+
       if (excludeAmba) {
         flightsPerParticle = 8;
         maxParticlesPerRoute = 60;
       } else if (currentFilter === 'I') {
         flightsPerParticle = 10;
         maxParticlesPerRoute = 80;
-      } else if (currentFilter === 'ALL') {
-        flightsPerParticle = 15;
-        maxParticlesPerRoute = 110;
       }
 
       const activeRoutes = routes.filter(r => {
