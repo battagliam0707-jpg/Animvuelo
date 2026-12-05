@@ -7,37 +7,7 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://d3js.org/d3.v7.min.js"></script>
-  <script src="https://unpkg.com/topojson-client@3"></script>
-  #zoom-controls {
-      position: fixed;
-      bottom: 58px;
-      right: 16px;
-      z-index: 30;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    #zoom-controls button {
-      width: 36px;
-      height: 36px;
-      padding: 0;
-      font-size: 1.2rem;
-      font-weight: 700;
-      line-height: 1;
-      border-radius: 8px;
-      background: rgba(8, 15, 29, 0.9);
-      border: 1px solid rgba(0, 216, 255, 0.4);
-      color: #e2e8f0;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-    }
-    #zoom-controls button:hover {
-      background: #0077cc;
-      color: #ffffff;
-    }
+<script src="https://unpkg.com/topojson-client@3"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
@@ -83,7 +53,7 @@
       position: fixed;
       top: 16px;
       left: 16px;
-      z-index: 10;
+      z-index: 20;
       background: rgba(11, 18, 33, 0.90);
       backdrop-filter: blur(8px);
       border: 1px solid rgba(148, 163, 184, 0.25);
@@ -119,7 +89,6 @@
       color: #94a3b8;
       margin-top: 4px;
     }
-    /* Disclaimer explicativo de los puntos */
     #disclaimer-box {
       margin-top: 8px;
       padding: 7px 10px;
@@ -137,7 +106,6 @@
     #disclaimer-box.intl-mode {
       border-left-color: #f59e0b;
     }
-    /* Línea de tiempo global 2020–2026 */
     #timeline-box {
       margin-top: 10px;
       padding-top: 8px;
@@ -214,7 +182,7 @@
       position: fixed;
       bottom: 16px;
       right: 16px;
-      z-index: 10;
+      z-index: 20;
       background: rgba(11, 18, 33, 0.82);
       backdrop-filter: blur(6px);
       border: 1px solid rgba(148, 163, 184, 0.22);
@@ -227,35 +195,28 @@
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
       user-select: none;
     }
-    .leaflet-control-attribution {
-      background: rgba(11, 18, 33, 0.7) !important;
-      color: #94a3b8 !important;
-      font-size: 10px !important;
-    }
-    .leaflet-control-attribution a {
-      color: #38bdf8 !important;
-    }
-  #zoom-controls {
+    #zoom-controls {
       position: fixed;
-      bottom: 54px;
+      bottom: 56px;
       right: 16px;
-      z-index: 10;
+      z-index: 30;
       display: flex;
       flex-direction: column;
       gap: 6px;
+      pointer-events: auto;
     }
     #zoom-controls button {
-      width: 34px;
-      height: 34px;
+      width: 36px;
+      height: 36px;
       padding: 0;
-      font-size: 1.15rem;
+      font-size: 1.2rem;
       font-weight: 700;
       line-height: 1;
       border-radius: 8px;
-      background: rgba(8, 15, 29, 0.88);
-      border: 1px solid rgba(0, 216, 255, 0.35);
+      background: rgba(8, 15, 29, 0.9);
+      border: 1px solid rgba(0, 216, 255, 0.4);
       color: #e2e8f0;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -265,12 +226,14 @@
       background: #0077cc;
       color: #ffffff;
     }
-    .ign-dark-tiles {
-      filter: invert(100%) hue-rotate(195deg) brightness(82%) contrast(115%) saturate(85%);
+    .leaflet-control-attribution {
+      background: rgba(11, 18, 33, 0.7) !important;
+      color: #94a3b8 !important;
+      font-size: 10px !important;
     }
-  </style>
-</head>
-<body>
+    .leaflet-control-attribution a {
+      color: #38bdf8 !important;
+    }
   </style>
 </head>
 <body>
@@ -902,22 +865,54 @@
     updateDisclaimer();
     rebuildParticles();
     requestAnimationFrame(tick);
-  </script>
-</body>
-</html>
-// Controles de Zoom + y − (funcionan en Globo 3D y en Mapa 2D)
-    document.getElementById('btn-zoom-in').addEventListener('click', () => {
-      if (viewMode === 'globe') {
-        globeZoomFactor = Math.min(4.5, globeZoomFactor * 1.25);
-      } else {
-        map.zoomIn();
-      }
-    });
+      </script>
+(function fixUIControls() {
+      const refreshDisclaimer = () => {
+        const box = document.getElementById('disclaimer-box');
+        if (!box) return;
+        box.classList.remove('no-amba-mode', 'intl-mode');
+        if (excludeAmba) {
+          box.classList.add('no-amba-mode');
+          box.innerHTML = '<strong>Escala Sin AMBA:</strong> 1 punto = <strong>8 vuelos</strong> (rutas directas del interior, sin EZE/AEP/EPA).';
+        } else if (currentFilter === 'I') {
+          box.classList.add('intl-mode');
+          box.innerHTML = '<strong>Escala Internacional:</strong> 1 punto = <strong>10 vuelos</strong> comerciales internacionales.';
+        } else {
+          box.innerHTML = '<strong>Escala de flujo:</strong> 1 punto = <strong>15 vuelos</strong> (intensidad proporcional por corredor).';
+        }
+      };
+      refreshDisclaimer();
+      setInterval(refreshDisclaimer, 350);
 
-    document.getElementById('btn-zoom-out').addEventListener('click', () => {
-      if (viewMode === 'globe') {
-        globeZoomFactor = Math.max(0.65, globeZoomFactor * 0.8);
-      } else {
-        map.zoomOut();
+      const zIn = document.getElementById('btn-zoom-in');
+      const zOut = document.getElementById('btn-zoom-out');
+      if (zIn) {
+        zIn.onclick = (e) => {
+          e.stopPropagation();
+          if (viewMode === 'globe') {
+            globeZoomFactor = Math.min(4.5, (typeof globeZoomFactor !== 'undefined' ? globeZoomFactor : 1) * 1.25);
+          } else {
+            map.zoomIn();
+          }
+        };
       }
-    });
+      if (zOut) {
+        zOut.onclick = (e) => {
+          e.stopPropagation();
+          if (viewMode === 'globe') {
+            globeZoomFactor = Math.max(0.65, (typeof globeZoomFactor !== 'undefined' ? globeZoomFactor : 1) * 0.8);
+          } else {
+            map.zoomOut();
+          }
+        };
+      }
+
+      const pauseBtn = document.getElementById('btn-pause') || Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('Pausar') || b.textContent.includes('Reanudar'));
+      if (pauseBtn) {
+        pauseBtn.onclick = (e) => {
+          e.stopPropagation();
+          isPaused = !isPaused;
+          pauseBtn.textContent = isPaused ? '▶ Reanudar' : '⏸ Pausar';
+        };
+      }
+    })();
